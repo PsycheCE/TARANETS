@@ -28,6 +28,31 @@ if ($resultReceipt) {
     $rec = sqlsrv_fetch_array($resultReceipt, SQLSRV_FETCH_ASSOC);
 }
 
+if (!$rec) {
+    header("Location: index.php");
+    exit;
+}
+
+if ($role !== 'manager' && (int)$rec['ACCOUNT_ID'] !== $accountId) {
+    header("Location: my_bookings.php");
+    exit;
+}
+
+$endHour = (int)$rec['start_hour'] + (int)$rec['duration_hours'];
+$fullName = trim($rec['first_name'] . ' ' . $rec['last_name']);
+if ($fullName === '') {
+    $fullName = $rec['username'];
+}
+$receiptNo = 'TRN-' . str_pad((int)$rec['BOOKING_ID'], 5, '0', STR_PAD_LEFT);
+$backHref = 'my_bookings.php';
+if ($role === 'manager') {
+    $backHref = 'admin.php#sec-rentals';
+}
+
+$pageTitle = "Official Receipt #" . $receiptNo;
+include 'header.php';
+?>
+
 <main class="container py-5 flex-grow-1">
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-6">
