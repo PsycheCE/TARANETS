@@ -440,20 +440,36 @@ if (isset($_GET['year'])) {
 }
 
 $managerFullName = 'Venue Manager';
-if (isset($_SESSION['username'])) {
-    $managerFullName = $_SESSION['username'];
+if (isset($_SESSION['username']) && $_SESSION['username'] !== '') {
+    $managerFullName = (string)$_SESSION['username'];
 }
 $managerAvatarPath = 'uploads/defaults/default_avatar.png';
-$sqlMgr = "SELECT username, full_name, avatar_path FROM ACCOUNT WHERE ACCOUNT_ID = $managerId";
+
+$sqlMgr = "SELECT A.username, P.first_name, P.last_name, P.profile_path
+           FROM ACCOUNT A
+           LEFT JOIN PROFILE P ON A.ACCOUNT_ID = P.ACCOUNT_ID
+           WHERE A.ACCOUNT_ID = $managerId";
 $resultMgr = sqlsrv_query($conn, $sqlMgr);
-if ($resultMgr && ($mgrRow = sqlsrv_fetch_array($resultMgr, SQLSRV_FETCH_ASSOC))) {
-    if (!empty($mgrRow['full_name'])) {
-        $managerFullName = $mgrRow['full_name'];
-    } elseif (!empty($mgrRow['username'])) {
-        $managerFullName = $mgrRow['username'];
-    }
-    if (!empty($mgrRow['avatar_path'])) {
-        $managerAvatarPath = $mgrRow['avatar_path'];
+if ($resultMgr) {
+    $mgrRow = sqlsrv_fetch_array($resultMgr, SQLSRV_FETCH_ASSOC);
+    if ($mgrRow) {
+        $fn = '';
+        if (isset($mgrRow['first_name'])) {
+            $fn = trim((string)$mgrRow['first_name']);
+        }
+        $ln = '';
+        if (isset($mgrRow['last_name'])) {
+            $ln = trim((string)$mgrRow['last_name']);
+        }
+        $fullName = trim($fn . ' ' . $ln);
+        if ($fullName !== '') {
+            $managerFullName = $fullName;
+        } elseif (!empty($mgrRow['username'])) {
+            $managerFullName = (string)$mgrRow['username'];
+        }
+        if (!empty($mgrRow['profile_path'])) {
+            $managerAvatarPath = (string)$mgrRow['profile_path'];
+        }
     }
 }
 
