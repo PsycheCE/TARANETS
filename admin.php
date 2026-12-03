@@ -508,7 +508,8 @@ if ($resultMyRentals) {
     }
 }
 
-$sqlMyOp = "SELECT OP.*, C.court_name
+$sqlMyOp = "SELECT OP.*, C.court_name,
+            ISNULL((SELECT SUM(R.slots_reserved) FROM OPEN_PLAY_ROSTER R WHERE R.OPENPLAY_ID = OP.OPENPLAY_ID), 0) AS booked_slots
             FROM OPEN_PLAYS OP
             JOIN COURTS C ON OP.COURT_ID = C.COURT_ID
             WHERE C.ACCOUNT_ID = $managerId
@@ -519,6 +520,36 @@ if ($resultMyOp) {
         if ($r['play_date'] instanceof DateTime) {
             $r['play_date'] = $r['play_date']->format('Y-m-d');
         }
+        $opId = (int)$r['OPENPLAY_ID'];
+        $r['roster'] = [];
+
+        $sqlRoster = "SELECT R.ACCOUNT_ID, R.slots_reserved, R.total_paid, A.username, P.first_name, P.last_name, P.skill_level
+                      FROM OPEN_PLAY_ROSTER R
+                      JOIN ACCOUNT A ON R.ACCOUNT_ID = A.ACCOUNT_ID
+                      LEFT JOIN PROFILE P ON A.ACCOUNT_ID = P.ACCOUNT_ID
+                      WHERE R.OPENPLAY_ID = $opId
+                      ORDER BY R.ACCOUNT_ID ASC";
+        $resultRoster = sqlsrv_query($conn, $sqlRoster);
+        if ($resultRoster) {
+            while ($mRow = sqlsrv_fetch_array($resultRoster, SQLSRV_FETCH_ASSOC)) {
+                $playerLabel = (string)$mRow['username'];
+                $fn = '';
+                if (isset($mRow['first_name'])) {
+                    $fn = trim((string)$mRow['first_name']);
+                }
+                $ln = '';
+                if (isset($mRow['last_name'])) {
+                    $ln = trim((string)$mRow['last_name']);
+                }
+                $fullName = trim($fn . ' ' . $ln);
+                if ($fullName !== '') {
+                    $playerLabel = $fullName . ' (@' . $mRow['username'] . ')';
+                }
+                $mRow['player_label'] = $playerLabel;
+                $r['roster'][] = $mRow;
+            }
+        }
+
         $myOpenPlays[] = $r;
     }
 }

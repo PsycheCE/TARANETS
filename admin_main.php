@@ -886,23 +886,62 @@ $scheduledCount  = count($myRentals) + count($myOpenPlays);
                 <div class="col-md-2 d-grid"><button type="submit" class="btn btn-primary">Post Session</button></div>
             </form>
 
-            <div class="table-responsive">
+<div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
-                        <tr><th>Title</th><th>Court</th><th>Date &amp; Time</th><th>Fee / Slot</th></tr>
+                        <tr>
+                            <th>Title</th>
+                            <th>Court</th>
+                            <th>Date &amp; Time</th>
+                            <th>Fee / Slot</th>
+                            <th>Slots &amp; Roster</th>
+                        </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($myOpenPlays as $op): ?>
+                            <?php
+                            $booked = 0;
+                            if (isset($op['booked_slots'])) {
+                                $booked = (int)$op['booked_slots'];
+                            }
+                            $maxS = 0;
+                            if (isset($op['max_slots'])) {
+                                $maxS = (int)$op['max_slots'];
+                            }
+                            $rosterList = [];
+                            if (isset($op['roster']) && is_array($op['roster'])) {
+                                $rosterList = $op['roster'];
+                            }
+                            ?>
                             <tr>
                                 <td class="fw-bold"><?php echo htmlspecialchars($op['title']); ?></td>
                                 <td><?php echo htmlspecialchars($op['court_name']); ?></td>
                                 <td><?php echo htmlspecialchars($op['play_date']) . ' (' . format_hour($op['start_hour']) . ' - ' . format_hour($op['end_hour']) . ')'; ?></td>
                                 <td>&#8369;<?php echo number_format((float)$op['fee_per_slot'], 2); ?></td>
+                                <td>
+                                    <div class="small fw-semibold mb-1"><?php echo $booked . ' / ' . $maxS; ?> slot(s) booked</div>
+                                    <?php if (empty($rosterList)): ?>
+                                        <div class="text-muted small">No players joined yet.</div>
+                                    <?php else: ?>
+                                        <ul class="list-unstyled small mb-0">
+                                            <?php foreach ($rosterList as $member): ?>
+                                                <?php
+                                                $mSlots = (int)$member['slots_reserved'];
+                                                $slotWord = 'slot';
+                                                if ($mSlots !== 1) {
+                                                    $slotWord = 'slots';
+                                                }
+                                                ?>
+                                                <li>
+                                                    • <?php echo htmlspecialchars($member['player_label']); ?>
+                                                    <span class="text-muted">(<?php echo $mSlots . ' ' . $slotWord; ?>)</span>
+                                                </li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    <?php endif; ?>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
-        </section>
-    </main>
-</div>
