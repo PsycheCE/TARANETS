@@ -13,45 +13,20 @@ if (isset($_GET['id'])) {
     $bookingId = (int)$_GET['id'];
 }
 
-$SQL_RECEIPT = "SELECT B.*, C.court_name, C.court_type, C.surface_type, C.rate_per_hour,
-                V.venue_name, V.city, V.address, V.contact_number,
-                A.username, A.email, P.first_name, P.last_name
-                FROM BOOKINGS B
-                JOIN COURTS C ON B.COURT_ID = C.COURT_ID
-                JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
-                JOIN ACCOUNT A ON B.ACCOUNT_ID = A.ACCOUNT_ID
-                LEFT JOIN PROFILE P ON A.ACCOUNT_ID = P.ACCOUNT_ID
-                WHERE B.BOOKING_ID = $bookingId";
-$stmt = sqlsrv_query($conn, $SQL_RECEIPT);
+$sqlReceipt = "SELECT B.*, C.court_name, C.court_type, C.surface_type, C.rate_per_hour,
+               V.venue_name, V.city, V.address, V.contact_number,
+               A.username, A.email, P.first_name, P.last_name
+               FROM BOOKINGS B
+               JOIN COURTS C ON B.COURT_ID = C.COURT_ID
+               JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
+               JOIN ACCOUNT A ON B.ACCOUNT_ID = A.ACCOUNT_ID
+               LEFT JOIN PROFILE P ON A.ACCOUNT_ID = P.ACCOUNT_ID
+               WHERE B.BOOKING_ID = $bookingId";
+$resultReceipt = sqlsrv_query($conn, $sqlReceipt);
 $rec = null;
-if ($stmt) {
-    $rec = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+if ($resultReceipt) {
+    $rec = sqlsrv_fetch_array($resultReceipt, SQLSRV_FETCH_ASSOC);
 }
-
-if (!$rec) {
-    header("Location: index.php");
-    exit;
-}
-
-if ($role !== 'manager' && (int)$rec['ACCOUNT_ID'] !== $accountId) {
-    header("Location: my_bookings.php");
-    exit;
-}
-
-$endHour = (int)$rec['start_hour'] + (int)$rec['duration_hours'];
-$fullName = trim($rec['first_name'] . ' ' . $rec['last_name']);
-if ($fullName === '') {
-    $fullName = $rec['username'];
-}
-$receiptNo = 'TRN-' . str_pad((int)$rec['BOOKING_ID'], 5, '0', STR_PAD_LEFT);
-$backHref = 'my_bookings.php';
-if ($role === 'manager') {
-    $backHref = 'admin.php#sec-rentals';
-}
-
-$pageTitle = "Official Receipt #" . $receiptNo;
-include 'header.php';
-?>
 
 <main class="container py-5 flex-grow-1">
     <div class="row justify-content-center">

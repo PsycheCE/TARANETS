@@ -16,7 +16,7 @@ if (isset($_SESSION['account_id'])) {
 $error = '';
 $success = '';
 if (isset($_GET['registered']) && $_GET['registered'] === '1') {
-    $success = "Account created successfully, Please sign in.";
+    $success = "Account created successfully! Please sign in.";
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -24,11 +24,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = $_POST['password'];
     $safeEmail = str_replace("'", "''", $email);
 
-    $SQL_LOGIN = "SELECT A.* FROM ACCOUNT A WHERE A.email = N'$safeEmail'";
-    $stmt = sqlsrv_query($conn, $SQL_LOGIN);
+    $sqlLogin = "SELECT A.* FROM ACCOUNT A WHERE A.email = N'$safeEmail'";
+    $resultLogin = sqlsrv_query($conn, $sqlLogin);
     $user = null;
-    if ($stmt) {
-        $user = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+    if ($resultLogin) {
+        $user = sqlsrv_fetch_array($resultLogin, SQLSRV_FETCH_ASSOC);
     }
 
     if ($user && (password_verify($password, $user['password']) || $password === $user['password'])) {

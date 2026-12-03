@@ -6,12 +6,15 @@ require_login();
 $accountId = (int)$_SESSION['account_id'];
 $msg = '';
 
-$SQL_PROFILE = "SELECT A.username, A.email, A.role, P.first_name, P.last_name, P.phone, P.skill_level, P.profile_path
-                FROM ACCOUNT A
-                LEFT JOIN PROFILE P ON A.ACCOUNT_ID = P.ACCOUNT_ID
-                WHERE A.ACCOUNT_ID = $accountId";
-$stmt = sqlsrv_query($conn, $SQL_PROFILE);
-$profile = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+$sqlProfile = "SELECT A.username, A.email, A.role, P.first_name, P.last_name, P.phone, P.skill_level, P.profile_path
+               FROM ACCOUNT A
+               LEFT JOIN PROFILE P ON A.ACCOUNT_ID = P.ACCOUNT_ID
+               WHERE A.ACCOUNT_ID = $accountId";
+$resultProfile = sqlsrv_query($conn, $sqlProfile);
+$profile = null;
+if ($resultProfile) {
+    $profile = sqlsrv_fetch_array($resultProfile, SQLSRV_FETCH_ASSOC);
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username']);
@@ -33,16 +36,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $safeSkillLevel = str_replace("'", "''", $skillLevel);
     $safeNewPhoto = str_replace("'", "''", $newPhoto);
 
-    $SQL_UPD_ACC = "UPDATE ACCOUNT SET username = N'$safeUsername' WHERE ACCOUNT_ID = $accountId";
-    sqlsrv_query($conn, $SQL_UPD_ACC);
-    $_SESSION['username'] = $username;
+    $sqlUpdAcc = "UPDATE ACCOUNT SET username = N'$safeUsername' WHERE ACCOUNT_ID = $accountId";
+    $resultUpdAcc = sqlsrv_query($conn, $sqlUpdAcc);
+    if ($resultUpdAcc) {
+        $_SESSION['username'] = $username;
+    }
 
-    $SQL_UPD_PROF = "UPDATE PROFILE SET first_name = N'$safeFirstName', last_name = N'$safeLastName', phone = N'$safePhone', skill_level = N'$safeSkillLevel', profile_path = N'$safeNewPhoto' WHERE ACCOUNT_ID = $accountId";
-    sqlsrv_query($conn, $SQL_UPD_PROF);
+    $sqlUpdProf = "UPDATE PROFILE SET first_name = N'$safeFirstName', last_name = N'$safeLastName', phone = N'$safePhone', skill_level = N'$safeSkillLevel', profile_path = N'$safeNewPhoto' WHERE ACCOUNT_ID = $accountId";
+    $resultUpdProf = sqlsrv_query($conn, $sqlUpdProf);
 
     $msg = "Profile updated successfully.";
-    $stmt = sqlsrv_query($conn, $SQL_PROFILE);
-    $profile = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+    $resultProfile = sqlsrv_query($conn, $sqlProfile);
+    if ($resultProfile) {
+        $profile = sqlsrv_fetch_array($resultProfile, SQLSRV_FETCH_ASSOC);
+    }
 }
 
 $avatar = get_image($profile['profile_path'], 'uploads/defaults/default_avatar.png');

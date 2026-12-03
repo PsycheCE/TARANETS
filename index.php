@@ -14,59 +14,50 @@ if (isset($_GET['court_type'])) {
     $typeFilter = trim($_GET['court_type']);
 }
 $today = date('Y-m-d');
-$dateFilter = $today;
+$dateFilter =$today;
 if (isset($_GET['date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($_GET['date']))) {
     $dateFilter = trim($_GET['date']);
 }
 
-$SQL_VENUES = "SELECT V.* FROM VENUES V WHERE V.is_active = 1 ORDER BY V.venue_name ASC";
-$stmtVenues = sqlsrv_query($conn, $SQL_VENUES);
-$venues = [];
-if ($stmtVenues) {
-    while ($row = sqlsrv_fetch_array($stmtVenues, SQLSRV_FETCH_ASSOC)) {
-        $venues[] = $row;
+$sqlVenues = "SELECT V.* FROM VENUES V WHERE V.is_active = 1 ORDER BY V.venue_name ASC";
+$resultVenues = sqlsrv_query($conn, $sqlVenues);$venues = [];
+if ($resultVenues) {
+    while ($row = sqlsrv_fetch_array($resultVenues, SQLSRV_FETCH_ASSOC)) {
+        $venues[] =$row;
     }
 }
 
-$SQL_COURTS = "SELECT C.*, V.venue_name, V.city, V.province
-               FROM COURTS C
-               JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
-               WHERE C.is_active = 1 AND V.is_active = 1";
+$sqlCourts = "SELECT C.*, V.venue_name, V.city, V.province
+              FROM COURTS C
+              JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
+              WHERE C.is_active = 1 AND V.is_active = 1";
 
-if ($search !== '') {
-    $safeLike = str_replace("'", "''", '%' . $search . '%');
-    $SQL_COURTS .= " AND (C.court_name LIKE N'$safeLike' OR V.venue_name LIKE N'$safeLike' OR V.city LIKE N'$safeLike')";
+if ($search !== '') {$safeLike = str_replace("'", "''", '%' . $search . '\%');$sqlCourts .= " AND (C.court_name LIKE N'$safeLike' OR V.venue_name LIKE N'$safeLike' OR V.city LIKE N'$safeLike')";
 }
-if ($venueFilter > 0) {
-    $SQL_COURTS .= " AND C.VENUE_ID = $venueFilter";
+if ($venueFilter > 0) {$sqlCourts .= " AND C.VENUE_ID = $venueFilter";
 }
-if ($typeFilter !== '') {
-    $safeType = str_replace("'", "''", $typeFilter);
-    $SQL_COURTS .= " AND C.court_type = N'$safeType'";
+if ($typeFilter !== '') {$safeType = str_replace("'", "''", $typeFilter);$sqlCourts .= " AND C.court_type = N'$safeType'";
 }
-$SQL_COURTS .= " ORDER BY V.venue_name ASC, C.court_name ASC";
+$sqlCourts .= " ORDER BY V.venue_name ASC, C.court_name ASC";
 
-$stmtCourts = sqlsrv_query($conn, $SQL_COURTS);
-$courts = [];
-if ($stmtCourts) {
-    while ($row = sqlsrv_fetch_array($stmtCourts, SQLSRV_FETCH_ASSOC)) {
-        $courts[] = $row;
+$resultCourts = sqlsrv_query($conn, $sqlCourts);$courts = [];
+if ($resultCourts) {
+    while ($row = sqlsrv_fetch_array($resultCourts, SQLSRV_FETCH_ASSOC)) {
+        $courts[] =$row;
     }
 }
 
-$safeToday = str_replace("'", "''", $today);
-$SQL_OPEN = "SELECT OP.*, C.court_name, V.venue_name, V.city,
-             (SELECT ISNULL(SUM(R.slots_reserved), 0) FROM OPEN_PLAY_ROSTER R WHERE R.OPENPLAY_ID = OP.OPENPLAY_ID) AS joined_slots
-             FROM OPEN_PLAYS OP
-             JOIN COURTS C ON OP.COURT_ID = C.COURT_ID
-             JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
-             WHERE OP.status = N'Open' AND OP.play_date >= N'$safeToday'
-             ORDER BY OP.play_date ASC, OP.start_hour ASC";
-$stmtOpen = sqlsrv_query($conn, $SQL_OPEN);
-$openPlays = [];
-if ($stmtOpen) {
-    while ($row = sqlsrv_fetch_array($stmtOpen, SQLSRV_FETCH_ASSOC)) {
-        $openPlays[] = $row;
+$safeToday = str_replace("'", "''", $today);$sqlOpen = "SELECT OP.*, C.court_name, V.venue_name, V.city,
+            (SELECT ISNULL(SUM(R.slots_reserved), 0) FROM OPEN_PLAY_ROSTER R WHERE R.OPENPLAY_ID = OP.OPENPLAY_ID) AS joined_slots
+            FROM OPEN_PLAYS OP
+            JOIN COURTS C ON OP.COURT_ID = C.COURT_ID
+            JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
+            WHERE OP.status = N'Open' AND OP.play_date >= N'$safeToday'
+            ORDER BY OP.play_date ASC, OP.start_hour ASC";
+$resultOpen = sqlsrv_query($conn, $sqlOpen);$openPlays = [];
+if ($resultOpen) {
+    while ($row = sqlsrv_fetch_array($resultOpen, SQLSRV_FETCH_ASSOC)) {
+        $openPlays[] =$row;
     }
 }
 
@@ -214,42 +205,43 @@ include 'header.php';
             <?php else: ?>
                 <div class="row g-3">
                     <?php foreach ($courts as $c): ?>
-                        <?php
-                        $cImg = get_image($c['court_path'], 'uploads/defaults/default_court.jpg');
-                        $cId = (int)$c['COURT_ID'];
+<?php
+$cImg = get_image($c['court_path'], 'uploads/defaults/default_court.jpg');
+$cId = (int)$c['COURT_ID'];
+$safeDate = str_replace("'", "''", $dateFilter);
 
-                        $SQL_BLK = "SELECT start_hour, end_hour, reason FROM COURT_BLOCKS WHERE COURT_ID = $cId AND block_date = ?";
-                        $stmtBlk = sqlsrv_query($conn, $SQL_BLK, [$dateFilter]);
-                        $blocksOnDate = [];
-                        $busyHours = [];
-                        if ($stmtBlk) {
-                            while ($bRow = sqlsrv_fetch_array($stmtBlk, SQLSRV_FETCH_ASSOC)) {
-                                $blocksOnDate[] = $bRow;
-                                for ($h = (int)$bRow['start_hour']; $h < (int)$bRow['end_hour']; $h++) {
-                                    $busyHours[$h] = true;
-                                }
-                            }
-                        }
+$sqlBlk = "SELECT start_hour, end_hour, reason FROM COURT_BLOCKS WHERE COURT_ID = $cId AND block_date = N'$safeDate'";
+$resultBlk = sqlsrv_query($conn, $sqlBlk);
+$blocksOnDate = [];
+$busyHours = [];
+if ($resultBlk) {
+    while ($bRow = sqlsrv_fetch_array($resultBlk, SQLSRV_FETCH_ASSOC)) {
+        $blocksOnDate[] = $bRow;
+        for ($h = (int)$bRow['start_hour']; $h < (int)$bRow['end_hour']; $h++) {
+            $busyHours[$h] = true;
+        }
+    }
+}
 
-                        $SQL_BKG = "SELECT start_hour, duration_hours FROM BOOKINGS WHERE COURT_ID = $cId AND booking_date = ? AND status <> N'Cancelled'";
-                        $stmtBkg = sqlsrv_query($conn, $SQL_BKG, [$dateFilter]);
-                        if ($stmtBkg) {
-                            while ($bkRow = sqlsrv_fetch_array($stmtBkg, SQLSRV_FETCH_ASSOC)) {
-                                $sh = (int)$bkRow['start_hour'];
-                                $eh = $sh + max(1, (int)$bkRow['duration_hours']);
-                                for ($h = $sh; $h < $eh; $h++) {
-                                    $busyHours[$h] = true;
-                                }
-                            }
-                        }
+$sqlBkg = "SELECT start_hour, duration_hours FROM BOOKINGS WHERE COURT_ID = $cId AND booking_date = N'$safeDate' AND status <> N'Cancelled'";
+$resultBkg = sqlsrv_query($conn, $sqlBkg);
+if ($resultBkg) {
+    while ($bkRow = sqlsrv_fetch_array($resultBkg, SQLSRV_FETCH_ASSOC)) {
+        $sh = (int)$bkRow['start_hour'];
+        $eh = $sh + max(1, (int)$bkRow['duration_hours']);
+        for ($h = $sh; $h < $eh; $h++) {
+            $busyHours[$h] = true;
+        }
+    }
+}
 
-                        $openHours = 0;
-                        for ($h = 6; $h <= 21; $h++) {
-                            if (!isset($busyHours[$h])) {
-                                $openHours++;
-                            }
-                        }
-                        ?>
+$openHours = 0;
+for ($h = 6; $h <= 21; $h++) {
+    if (!isset($busyHours[$h])) {
+        $openHours++;
+    }
+}
+?>
                         <div class="col-md-6">
                             <article class="court-card h-100 overflow-hidden d-flex flex-column">
                                 <img src="<?php echo htmlspecialchars($cImg); ?>" alt="<?php echo htmlspecialchars($c['court_name']); ?>" style="height: 170px; width: 100%; object-fit: cover;">

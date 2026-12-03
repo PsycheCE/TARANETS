@@ -10,28 +10,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['openplay_id'])) {
     $opId = (int)$_POST['openplay_id'];
     $slots = (int)$_POST['slots_reserved'];
 
-    $SQL_FEE = "SELECT OP.fee_per_slot FROM OPEN_PLAYS OP WHERE OP.OPENPLAY_ID = $opId";
-    $stmtFee = sqlsrv_query($conn, $SQL_FEE);
-    $opRow = sqlsrv_fetch_array($stmtFee, SQLSRV_FETCH_ASSOC);
-    $paid = (float)$opRow['fee_per_slot'] * $slots;
+    $sqlFee = "SELECT OP.fee_per_slot FROM OPEN_PLAYS OP WHERE OP.OPENPLAY_ID = $opId";
+    $resultFee = sqlsrv_query($conn, $sqlFee);
+    $opRow = null;
+    if ($resultFee) {
+        $opRow = sqlsrv_fetch_array($resultFee, SQLSRV_FETCH_ASSOC);
+    }
+    $fee = 0.0;
+    if ($opRow && isset($opRow['fee_per_slot'])) {
+        $fee = (float)$opRow['fee_per_slot'];
+    }
+    $paid = $fee * $slots;
 
-    $SQL_JOIN = "INSERT INTO OPEN_PLAY_ROSTER (OPENPLAY_ID, ACCOUNT_ID, slots_reserved, total_paid)
-                 VALUES ($opId, $accountId, $slots, $paid)";
-    sqlsrv_query($conn, $SQL_JOIN);
-    $msg = "You have joined the Open Play session!";
+    $sqlJoin = "INSERT INTO OPEN_PLAY_ROSTER (OPENPLAY_ID, ACCOUNT_ID, slots_reserved, total_paid)
+                VALUES ($opId, $accountId, $slots, $paid)";
+    $resultJoin = sqlsrv_query($conn, $sqlJoin);
+    if ($resultJoin) {
+        $msg = "You have joined the Open Play session!";
+    }
 }
 
-$SQL_OPEN = "SELECT OP.*, C.court_name, V.venue_name, V.city,
-             (SELECT ISNULL(SUM(R.slots_reserved), 0) FROM OPEN_PLAY_ROSTER R WHERE R.OPENPLAY_ID = OP.OPENPLAY_ID) AS joined_slots
-             FROM OPEN_PLAYS OP
-             JOIN COURTS C ON OP.COURT_ID = C.COURT_ID
-             JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
-             WHERE OP.status = N'Open'
-             ORDER BY OP.play_date ASC, OP.start_hour ASC";
-$stmt = sqlsrv_query($conn, $SQL_OPEN);
+$sqlOpen = "SELECT OP.*, C.court_name, V.venue_name, V.city,
+            (SELECT ISNULL(SUM(R.slots_reserved), 0) FROM OPEN_PLAY_ROSTER R WHERE R.OPENPLAY_ID = OP.OPENPLAY_ID) AS joined_slots
+            FROM OPEN_PLAYS OP
+            JOIN COURTS C ON OP.COURT_ID = C.COURT_ID
+            JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
+            WHERE OP.status = N'Open'
+            ORDER BY OP.play_date ASC, OP.start_hour ASC";
+$resultOpen = sqlsrv_query($conn, $sqlOpen);
 $sessions = [];
-while ($r = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
-    $sessions[] = $r;
+if ($resultOpen) {
+    while ($r = sqlsrv_fetch_array($resultOpen, SQLSRV_FETCH_ASSOC)) {
+        $sessions[] = $r;
+    }
 }
 
 $pageTitle = "Open Play Sessions";

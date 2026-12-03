@@ -39,11 +39,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $safeLastName = str_replace("'", "''", $lastName);
     $safeRole = str_replace("'", "''", $role);
 
-    $SQL_CHECK = "SELECT A.ACCOUNT_ID FROM ACCOUNT A WHERE A.email = N'$safeEmail' OR A.username = N'$safeUsername'";
-    $stmtCheck = sqlsrv_query($conn, $SQL_CHECK);
+    $sqlCheck = "SELECT A.ACCOUNT_ID FROM ACCOUNT A WHERE A.email = N'$safeEmail' OR A.username = N'$safeUsername'";
+    $resultCheck = sqlsrv_query($conn, $sqlCheck);
     $exists = null;
-    if ($stmtCheck) {
-        $exists = sqlsrv_fetch_array($stmtCheck, SQLSRV_FETCH_ASSOC);
+    if ($resultCheck) {
+        $exists = sqlsrv_fetch_array($resultCheck, SQLSRV_FETCH_ASSOC);
     }
 
     if ($exists) {
@@ -51,22 +51,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $safeHash = str_replace("'", "''", $hash);
-        $SQL_REG = "INSERT INTO ACCOUNT (email, password, username, role) OUTPUT INSERTED.ACCOUNT_ID VALUES (N'$safeEmail', N'$safeHash', N'$safeUsername', N'$safeRole')";
-        $stmtReg = sqlsrv_query($conn, $SQL_REG);
-        if ($stmtReg && $row = sqlsrv_fetch_array($stmtReg, SQLSRV_FETCH_ASSOC)) {
+        $sqlReg = "INSERT INTO ACCOUNT (email, password, username, role) OUTPUT INSERTED.ACCOUNT_ID VALUES (N'$safeEmail', N'$safeHash', N'$safeUsername', N'$safeRole')";
+        $resultReg = sqlsrv_query($conn, $sqlReg);
+        if ($resultReg && $row = sqlsrv_fetch_array($resultReg, SQLSRV_FETCH_ASSOC)) {
             $newId = (int)$row['ACCOUNT_ID'];
             $skillSql = "NULL";
             if ($skillLevel !== null) {
                 $safeSkill = str_replace("'", "''", $skillLevel);
                 $skillSql = "N'$safeSkill'";
             }
-            $SQL_PROF = "INSERT INTO PROFILE (ACCOUNT_ID, first_name, last_name, skill_level) VALUES ($newId, N'$safeFirstName', N'$safeLastName', $skillSql)";
-            sqlsrv_query($conn, $SQL_PROF);
-            header("Location: login.php?registered=1");
-            exit;
+            $sqlProf = "INSERT INTO PROFILE (ACCOUNT_ID, first_name, last_name, skill_level) VALUES ($newId, N'$safeFirstName', N'$safeLastName', $skillSql)";
+            $resultProf = sqlsrv_query($conn, $sqlProf);
+            if ($resultProf) {
+                header("Location: login.php?registered=1");
+                exit;
+            }
         } else {
             $errs = sqlsrv_errors();
-            $error = "Registration failed: " . ($errs ? $errs[0]['message'] : "Please check your inputs.");
+            $errText = "Please check your inputs.";
+            if ($errs && isset($errs[0]['message'])) {
+                $errText = $errs[0]['message'];
+            }
+            $error = "Registration failed: " . $errText;
         }
     }
 }

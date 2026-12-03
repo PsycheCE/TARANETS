@@ -5,16 +5,18 @@ require_role('player');
 
 $accountId = (int)$_SESSION['account_id'];
 
-$SQL_MY_BOOKINGS = "SELECT B.*, C.court_name, V.venue_name, V.city
-                    FROM BOOKINGS B
-                    JOIN COURTS C ON B.COURT_ID = C.COURT_ID
-                    JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
-                    WHERE B.ACCOUNT_ID = $accountId
-                    ORDER BY B.BOOKING_ID DESC";
-$stmt = sqlsrv_query($conn, $SQL_MY_BOOKINGS);
+$sqlMyBookings = "SELECT B.*, C.court_name, V.venue_name, V.city
+                   FROM BOOKINGS B
+                   JOIN COURTS C ON B.COURT_ID = C.COURT_ID
+                   JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
+                   WHERE B.ACCOUNT_ID = $accountId
+                   ORDER BY B.BOOKING_ID DESC";
+$resultMyBookings = sqlsrv_query($conn, $sqlMyBookings);
 $bookings = [];
-while ($r = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
-    $bookings[] = $r;
+if ($resultMyBookings) {
+    while ($r = sqlsrv_fetch_array($resultMyBookings, SQLSRV_FETCH_ASSOC)) {
+        $bookings[] = $r;
+    }
 }
 
 $pageTitle = "My Bookings & Receipts";
