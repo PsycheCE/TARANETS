@@ -33,13 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    $safeEmail = str_replace("'", "''", $email);
-    $safeUsername = str_replace("'", "''", $username);
-    $safeFirstName = str_replace("'", "''", $firstName);
-    $safeLastName = str_replace("'", "''", $lastName);
-    $safeRole = str_replace("'", "''", $role);
-
-    $sqlCheck = "SELECT A.ACCOUNT_ID FROM ACCOUNT A WHERE A.email = N'$safeEmail' OR A.username = N'$safeUsername'";
+    $sqlCheck = "SELECT A.ACCOUNT_ID FROM ACCOUNT A WHERE A.email = N'$email' OR A.username = N'$username'";
     $resultCheck = sqlsrv_query($conn, $sqlCheck);
     $exists = null;
     if ($resultCheck) {
@@ -50,17 +44,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = "That email or username is already registered.";
     } else {
         $hash = password_hash($password, PASSWORD_DEFAULT);
-        $safeHash = str_replace("'", "''", $hash);
-        $sqlReg = "INSERT INTO ACCOUNT (email, password, username, role) OUTPUT INSERTED.ACCOUNT_ID VALUES (N'$safeEmail', N'$safeHash', N'$safeUsername', N'$safeRole')";
+        $sqlReg = "INSERT INTO ACCOUNT (email, password, username, role) OUTPUT INSERTED.ACCOUNT_ID VALUES (N'$email', N'$hash', N'$username', N'$role')";
         $resultReg = sqlsrv_query($conn, $sqlReg);
         if ($resultReg && $row = sqlsrv_fetch_array($resultReg, SQLSRV_FETCH_ASSOC)) {
             $newId = (int)$row['ACCOUNT_ID'];
             $skillSql = "NULL";
             if ($skillLevel !== null) {
-                $safeSkill = str_replace("'", "''", $skillLevel);
-                $skillSql = "N'$safeSkill'";
+                $skillSql = "N'$skillLevel'";
             }
-            $sqlProf = "INSERT INTO PROFILE (ACCOUNT_ID, first_name, last_name, skill_level) VALUES ($newId, N'$safeFirstName', N'$safeLastName', $skillSql)";
+            $sqlProf = "INSERT INTO PROFILE (ACCOUNT_ID, first_name, last_name, skill_level) VALUES ($newId, N'$firstName', N'$lastName', $skillSql)";
             $resultProf = sqlsrv_query($conn, $sqlProf);
             if ($resultProf) {
                 header("Location: login.php?registered=1");

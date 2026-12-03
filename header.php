@@ -3,18 +3,40 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$pageTitle      = isset($pageTitle) ? (string)$pageTitle : 'TARANETS';
-$showAdminClock = !empty($showAdminClock);
-$isLoggedIn     = isset($_SESSION['account_id']);
-$userRole       = isset($_SESSION['role']) ? strtolower(trim((string)$_SESSION['role'])) : '';
-$username       = isset($_SESSION['username']) ? (string)$_SESSION['username'] : '';
-$adminBanner    = isset($adminBannerName) && $adminBannerName !== ''
-    ? (string)$adminBannerName
-    : ($username !== '' ? 'ADMIN - ' . strtoupper($username) : 'ADMIN DASHBOARD');
+$pageTitle = 'TARANETS';
+if (isset($pageTitle) && $pageTitle !== '') {
+    $pageTitle = (string)$pageTitle;
+}
 
-$headerLogo = function_exists('get_image')
-    ? get_image('sources/logo.png', 'uploads/defaults/default_avatar.png')
-    : 'sources/logo.png';
+$showAdminClock = !empty($showAdminClock);
+$isLoggedIn = isset($_SESSION['account_id']);
+
+$userRole = '';
+if (isset($_SESSION['role'])) {
+    $userRole = strtolower(trim((string)$_SESSION['role']));
+}
+
+$username = '';
+if (isset($_SESSION['username'])) {
+    $username = (string)$_SESSION['username'];
+}
+
+$adminBanner = 'ADMIN DASHBOARD';
+if (isset($adminBannerName) && $adminBannerName !== '') {
+    $adminBanner = (string)$adminBannerName;
+} elseif ($username !== '') {
+    $adminBanner = 'ADMIN - ' . strtoupper($username);
+}
+
+$headerLogo = 'sources/logo.png';
+if (function_exists('get_image')) {
+    $headerLogo = get_image('sources/logo.png', 'uploads/defaults/default_avatar.png');
+}
+
+$bodyClass = 'd-flex flex-column min-vh-100';
+if ($showAdminClock) {
+    $bodyClass = 'd-flex flex-column min-vh-100 admin-page';
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -36,7 +58,7 @@ $headerLogo = function_exists('get_image')
     })();
     </script>
 </head>
-<body class="d-flex flex-column min-vh-100 <?php echo $showAdminClock ? 'admin-page' : ''; ?>">
+<body class="<?php echo $bodyClass; ?>">
     <header class="site-header sticky-top border-bottom">
         <div class="container-fluid px-3 px-lg-4 py-2 position-relative d-flex align-items-center justify-content-between gap-2">
             <div class="d-flex align-items-center gap-2">
@@ -100,23 +122,7 @@ $headerLogo = function_exists('get_image')
             </div>
         </div>
     </header>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  var btn = document.getElementById('adminSidebarToggle');
-  var sb  = document.getElementById('adminSidebar');
-  if (!btn || !sb) return;
 
-  btn.addEventListener('click', function (e) {
-    e.preventDefault();
-    if (window.innerWidth < 992) {
-      sb.classList.toggle('d-none');
-    } else {
-      sb.classList.remove('d-none');
-      sb.classList.toggle('is-collapsed');
-    }
-  });
-});
-</script>
     <?php if ($showAdminClock): ?>
     <script>
     (function() {
@@ -141,50 +147,45 @@ document.addEventListener('DOMContentLoaded', function () {
             tick();
             setInterval(tick, 1000);
         }
+    })();
 
-document.addEventListener('DOMContentLoaded', function() {
-    var toggleBtn  = document.getElementById('adminSidebarToggle');
-    var sidebarEl  = document.getElementById('adminSidebar');
-    var backdropEl = document.getElementById('adminSidebarBackdrop');
-    var mqMobile   = window.matchMedia('(max-width: 991.98px)');
+    document.addEventListener('DOMContentLoaded', function() {
+        var toggleBtn = document.getElementById('adminSidebarToggle');
+        var sidebarEl = document.getElementById('adminSidebar');
+        var backdropEl = document.getElementById('adminSidebarBackdrop');
+        var mqMobile = window.matchMedia('(max-width: 991.98px)');
 
-    function closeMobileDrawer() {
-        if (sidebarEl) sidebarEl.classList.remove('is-open');
-        if (backdropEl) backdropEl.classList.remove('active');
-    }
+        function closeMobileDrawer() {
+            if (sidebarEl) sidebarEl.classList.remove('is-open');
+            if (backdropEl) backdropEl.classList.remove('active');
+        }
 
-    if (toggleBtn && sidebarEl) {
-        toggleBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            if (mqMobile.matches) {
-                sidebarEl.classList.toggle('is-open');
-                if (backdropEl) backdropEl.classList.toggle('active');
-            } else {
-                sidebarEl.classList.toggle('is-collapsed');
-            }
-        });
-    }
-
-    if (backdropEl) {
-        backdropEl.addEventListener('click', closeMobileDrawer);
-    }
-
-    if (sidebarEl) {
-        sidebarEl.querySelectorAll('a').forEach(function(link) {
-            link.addEventListener('click', function() {
+        if (toggleBtn && sidebarEl) {
+            toggleBtn.addEventListener('click', function(e) {
+                e.preventDefault();
                 if (mqMobile.matches) {
-                    closeMobileDrawer();
+                    sidebarEl.classList.toggle('is-open');
+                    if (backdropEl) backdropEl.classList.toggle('active');
+                } else {
+                    sidebarEl.classList.remove('d-none');
+                    sidebarEl.classList.toggle('is-collapsed');
                 }
             });
-        });
-    }
-    if (mqMobile.matches) {
-        sidebarEl.classList.toggle('d-none');
-         if (backdropEl) backdropEl.classList.remove('active');
-        } else {
-            sidebarEl.classList.remove('d-none');
-            sidebarEl.classList.toggle('is-collapsed');
-}
-});();
+        }
+
+        if (backdropEl) {
+            backdropEl.addEventListener('click', closeMobileDrawer);
+        }
+
+        if (sidebarEl) {
+            sidebarEl.querySelectorAll('a').forEach(function(link) {
+                link.addEventListener('click', function() {
+                    if (mqMobile.matches) {
+                        closeMobileDrawer();
+                    }
+                });
+            });
+        }
+    });
     </script>
     <?php endif; ?>

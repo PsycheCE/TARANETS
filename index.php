@@ -32,11 +32,14 @@ $sqlCourts = "SELECT C.*, V.venue_name, V.city, V.province
               JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
               WHERE C.is_active = 1 AND V.is_active = 1";
 
-if ($search !== '') {$safeLike = str_replace("'", "''", '%' . $search . '\%');$sqlCourts .= " AND (C.court_name LIKE N'$safeLike' OR V.venue_name LIKE N'$safeLike' OR V.city LIKE N'$safeLike')";
+if ($search !== '') {
+    $sqlCourts .= " AND (C.court_name LIKE N'%" . $search . "%' OR V.venue_name LIKE N'%" . $search . "%' OR V.city LIKE N'%" . $search . "%')";
 }
-if ($venueFilter > 0) {$sqlCourts .= " AND C.VENUE_ID = $venueFilter";
+if ($venueFilter > 0) {
+    $sqlCourts .= " AND C.VENUE_ID = $venueFilter";
 }
-if ($typeFilter !== '') {$safeType = str_replace("'", "''", $typeFilter);$sqlCourts .= " AND C.court_type = N'$safeType'";
+if ($typeFilter !== '') {
+    $sqlCourts .= " AND C.court_type = N'$typeFilter'";
 }
 $sqlCourts .= " ORDER BY V.venue_name ASC, C.court_name ASC";
 
@@ -47,12 +50,12 @@ if ($resultCourts) {
     }
 }
 
-$safeToday = str_replace("'", "''", $today);$sqlOpen = "SELECT OP.*, C.court_name, V.venue_name, V.city,
+$sqlOpen = "SELECT OP.*, C.court_name, V.venue_name, V.city,
             (SELECT ISNULL(SUM(R.slots_reserved), 0) FROM OPEN_PLAY_ROSTER R WHERE R.OPENPLAY_ID = OP.OPENPLAY_ID) AS joined_slots
             FROM OPEN_PLAYS OP
             JOIN COURTS C ON OP.COURT_ID = C.COURT_ID
             JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
-            WHERE OP.status = N'Open' AND OP.play_date >= N'$safeToday'
+            WHERE OP.status = N'Open' AND OP.play_date >= N'$today'
             ORDER BY OP.play_date ASC, OP.start_hour ASC";
 $resultOpen = sqlsrv_query($conn, $sqlOpen);$openPlays = [];
 if ($resultOpen) {
@@ -208,9 +211,8 @@ include 'header.php';
 <?php
 $cImg = get_image($c['court_path'], 'uploads/defaults/default_court.jpg');
 $cId = (int)$c['COURT_ID'];
-$safeDate = str_replace("'", "''", $dateFilter);
 
-$sqlBlk = "SELECT start_hour, end_hour, reason FROM COURT_BLOCKS WHERE COURT_ID = $cId AND block_date = N'$safeDate'";
+$sqlBlk = "SELECT start_hour, end_hour, reason FROM COURT_BLOCKS WHERE COURT_ID = $cId AND block_date = N'$dateFilter'";
 $resultBlk = sqlsrv_query($conn, $sqlBlk);
 $blocksOnDate = [];
 $busyHours = [];
@@ -223,7 +225,7 @@ if ($resultBlk) {
     }
 }
 
-$sqlBkg = "SELECT start_hour, duration_hours FROM BOOKINGS WHERE COURT_ID = $cId AND booking_date = N'$safeDate' AND status <> N'Cancelled'";
+$sqlBkg = "SELECT start_hour, duration_hours FROM BOOKINGS WHERE COURT_ID = $cId AND booking_date = N'$dateFilter' AND status <> N'Cancelled'";
 $resultBkg = sqlsrv_query($conn, $sqlBkg);
 if ($resultBkg) {
     while ($bkRow = sqlsrv_fetch_array($resultBkg, SQLSRV_FETCH_ASSOC)) {

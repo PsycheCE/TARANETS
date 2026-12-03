@@ -35,10 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $startHour = (int)$_POST['start_hour'];
     $duration = (int)$_POST['duration_hours'];
     $endHour = $startHour + $duration;
-    $safeDate = str_replace("'", "''", $selectedDate);
 
     $sqlConf = "SELECT B.BOOKING_ID FROM BOOKINGS B
-                WHERE B.COURT_ID = $courtId AND B.booking_date = N'$safeDate' AND B.status = N'Confirmed'
+                WHERE B.COURT_ID = $courtId AND B.booking_date = N'$selectedDate' AND B.status = N'Confirmed'
                 AND B.start_hour < $endHour AND (B.start_hour + B.duration_hours) > $startHour";
     $resultConf = sqlsrv_query($conn, $sqlConf);
     $hasBooking = null;
@@ -47,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $sqlBlkConf = "SELECT CB.BLOCK_ID FROM COURT_BLOCKS CB
-                   WHERE CB.COURT_ID = $courtId AND CB.block_date = N'$safeDate'
+                   WHERE CB.COURT_ID = $courtId AND CB.block_date = N'$selectedDate'
                    AND CB.start_hour < $endHour AND CB.end_hour > $startHour";
     $resultBlkConf = sqlsrv_query($conn, $sqlBlkConf);
     $hasBlock = null;
@@ -61,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $totalAmount = (float)$court['rate_per_hour'] * $duration;
         $sqlBook = "INSERT INTO BOOKINGS (COURT_ID, ACCOUNT_ID, booking_date, start_hour, duration_hours, total_amount, status)
                     OUTPUT INSERTED.BOOKING_ID
-                    VALUES ($courtId, $accountId, N'$safeDate', $startHour, $duration, $totalAmount, N'Confirmed')";
+                    VALUES ($courtId, $accountId, N'$selectedDate', $startHour, $duration, $totalAmount, N'Confirmed')";
         $resultBook = sqlsrv_query($conn, $sqlBook);
         if ($resultBook && $bRow = sqlsrv_fetch_array($resultBook, SQLSRV_FETCH_ASSOC)) {
             $newBookingId = (int)$bRow['BOOKING_ID'];

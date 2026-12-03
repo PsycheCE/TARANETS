@@ -22,9 +22,8 @@ if (isset($_GET['registered']) && $_GET['registered'] === '1') {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email']);
     $password = $_POST['password'];
-    $safeEmail = str_replace("'", "''", $email);
 
-    $sqlLogin = "SELECT A.* FROM ACCOUNT A WHERE A.email = N'$safeEmail'";
+    $sqlLogin = "SELECT A.* FROM ACCOUNT A WHERE A.email = N'$email'";
     $resultLogin = sqlsrv_query($conn, $sqlLogin);
     $user = null;
     if ($resultLogin) {
@@ -82,5 +81,3 @@ include 'header.php';
         </form>
     </div>
 </main>
-
-<?php include 'footer.php'; ?>
