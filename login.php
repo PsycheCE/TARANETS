@@ -16,15 +16,16 @@ if (isset($_SESSION['account_id'])) {
 $error = '';
 $success = '';
 if (isset($_GET['registered']) && $_GET['registered'] === '1') {
-    $success = "Account created successfully! Please sign in.";
+    $success = "Account created successfully, Please sign in.";
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email']);
     $password = $_POST['password'];
+    $safeEmail = str_replace("'", "''", $email);
 
-    $SQL_LOGIN = "SELECT A.* FROM ACCOUNT A WHERE A.email = ?";
-    $stmt = sqlsrv_query($conn, $SQL_LOGIN, [$email]);
+    $SQL_LOGIN = "SELECT A.* FROM ACCOUNT A WHERE A.email = N'$safeEmail'";
+    $stmt = sqlsrv_query($conn, $SQL_LOGIN);
     $user = null;
     if ($stmt) {
         $user = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);

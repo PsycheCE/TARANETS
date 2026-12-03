@@ -26,12 +26,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $newPhoto = upload_photo('profile_image', 'uploads/profile_image', 'avatar_', $currentPhoto);
 
-    $SQL_UPD_ACC = "UPDATE ACCOUNT SET username = ? WHERE ACCOUNT_ID = $accountId";
-    sqlsrv_query($conn, $SQL_UPD_ACC, [$username]);
+    $safeUsername = str_replace("'", "''", $username);
+    $safeFirstName = str_replace("'", "''", $firstName);
+    $safeLastName = str_replace("'", "''", $lastName);
+    $safePhone = str_replace("'", "''", $phone);
+    $safeSkillLevel = str_replace("'", "''", $skillLevel);
+    $safeNewPhoto = str_replace("'", "''", $newPhoto);
+
+    $SQL_UPD_ACC = "UPDATE ACCOUNT SET username = N'$safeUsername' WHERE ACCOUNT_ID = $accountId";
+    sqlsrv_query($conn, $SQL_UPD_ACC);
     $_SESSION['username'] = $username;
 
-    $SQL_UPD_PROF = "UPDATE PROFILE SET first_name = ?, last_name = ?, phone = ?, skill_level = ?, profile_path = ? WHERE ACCOUNT_ID = $accountId";
-    sqlsrv_query($conn, $SQL_UPD_PROF, [$firstName, $lastName, $phone, $skillLevel, $newPhoto]);
+    $SQL_UPD_PROF = "UPDATE PROFILE SET first_name = N'$safeFirstName', last_name = N'$safeLastName', phone = N'$safePhone', skill_level = N'$safeSkillLevel', profile_path = N'$safeNewPhoto' WHERE ACCOUNT_ID = $accountId";
+    sqlsrv_query($conn, $SQL_UPD_PROF);
 
     $msg = "Profile updated successfully.";
     $stmt = sqlsrv_query($conn, $SQL_PROFILE);

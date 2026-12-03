@@ -52,17 +52,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashMsg  = 'Venue Name and City are required.';
             $flashType = 'warning';
         } else {
+            $safeVenueName     = str_replace("'", "''", $venueName);
+            $safeAddress       = str_replace("'", "''", $address);
+            $safeCity          = str_replace("'", "''", $city);
+            $safeProvince      = str_replace("'", "''", $province);
+            $safeContactNumber = str_replace("'", "''", $contactNumber);
+            $safeDescription   = str_replace("'", "''", $description);
+            $safeVenueImage    = str_replace("'", "''", $venueImage);
+
             $SQL_INS_VENUE = "INSERT INTO VENUES (ACCOUNT_ID, venue_name, address, city, province, contact_number, description, venue_path, is_active)
-                              VALUES ($managerId, ?, ?, ?, ?, ?, ?, ?, 1)";
-            $stmtIns = sqlsrv_query($conn, $SQL_INS_VENUE, [
-                $venueName,
-                $address,
-                $city,
-                $province,
-                $contactNumber,
-                $description,
-                $venueImage
-            ]);
+                              VALUES ($managerId, N'$safeVenueName', N'$safeAddress', N'$safeCity', N'$safeProvince', N'$safeContactNumber', N'$safeDescription', N'$safeVenueImage', 1)";
+            $stmtIns = sqlsrv_query($conn, $SQL_INS_VENUE);
             if ($stmtIns === false) {
                 $errs = sqlsrv_errors();
                 $flashMsg  = 'Failed to add venue: ' . ($errs[0]['message'] ?? 'Database error.');
@@ -85,32 +85,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashMsg  = 'Venue ID, Venue Name, and City are required.';
             $flashType = 'warning';
         } else {
+            $safeVenueName     = str_replace("'", "''", $venueName);
+            $safeAddress       = str_replace("'", "''", $address);
+            $safeCity          = str_replace("'", "''", $city);
+            $safeProvince      = str_replace("'", "''", $province);
+            $safeContactNumber = str_replace("'", "''", $contactNumber);
+            $safeDescription   = str_replace("'", "''", $description);
+
             $hasNewPhoto = !empty($_FILES['venue_image']['name']) && (int)($_FILES['venue_image']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK;
             if ($hasNewPhoto) {
-                $newPath = admin_upload_image('venue_image', 'uploads/venues', 'venue_', 'uploads/defaults/default_venue.jpg');
+                $newPath     = admin_upload_image('venue_image', 'uploads/venues', 'venue_', 'uploads/defaults/default_venue.jpg');
+                $safeNewPath = str_replace("'", "''", $newPath);
                 $SQL_UPD_VENUE = "UPDATE VENUES
-                                  SET venue_name = ?,
-                                      address = ?,
-                                      city = ?,
-                                      province = ?,
-                                      contact_number = ?,
-                                      description = ?,
-                                      venue_path = ?
+                                  SET venue_name = N'$safeVenueName',
+                                      address = N'$safeAddress',
+                                      city = N'$safeCity',
+                                      province = N'$safeProvince',
+                                      contact_number = N'$safeContactNumber',
+                                      description = N'$safeDescription',
+                                      venue_path = N'$safeNewPath'
                                   WHERE VENUE_ID = $venueId AND ACCOUNT_ID = $managerId";
-                $params = [$venueName, $address, $city, $province, $contactNumber, $description, $newPath];
             } else {
                 $SQL_UPD_VENUE = "UPDATE VENUES
-                                  SET venue_name = ?,
-                                      address = ?,
-                                      city = ?,
-                                      province = ?,
-                                      contact_number = ?,
-                                      description = ?
+                                  SET venue_name = N'$safeVenueName',
+                                      address = N'$safeAddress',
+                                      city = N'$safeCity',
+                                      province = N'$safeProvince',
+                                      contact_number = N'$safeContactNumber',
+                                      description = N'$safeDescription'
                                   WHERE VENUE_ID = $venueId AND ACCOUNT_ID = $managerId";
-                $params = [$venueName, $address, $city, $province, $contactNumber, $description];
             }
 
-            $stmtUpd = sqlsrv_query($conn, $SQL_UPD_VENUE, $params);
+            $stmtUpd = sqlsrv_query($conn, $SQL_UPD_VENUE);
             if ($stmtUpd === false) {
                 $errs = sqlsrv_errors();
                 $flashMsg  = 'Failed to update venue: ' . ($errs[0]['message'] ?? 'Database error.');
@@ -132,9 +138,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashMsg  = 'Select a venue and enter a court name.';
             $flashType = 'warning';
         } else {
+            $safeCourtName   = str_replace("'", "''", $courtName);
+            $safeCourtType   = str_replace("'", "''", $courtType);
+            $safeSurfaceType = str_replace("'", "''", $surfaceType);
+            $safeCourtImage  = str_replace("'", "''", $courtImage);
+
             $SQL_INS_COURT = "INSERT INTO COURTS (ACCOUNT_ID, VENUE_ID, court_name, court_type, surface_type, rate_per_hour, court_path, is_active)
-                              VALUES ($managerId, $venueId, ?, ?, ?, $ratePerHour, ?, 1)";
-            $stmtC = sqlsrv_query($conn, $SQL_INS_COURT, [$courtName, $courtType, $surfaceType, $courtImage]);
+                              VALUES ($managerId, $venueId, N'$safeCourtName', N'$safeCourtType', N'$safeSurfaceType', $ratePerHour, N'$safeCourtImage', 1)";
+            $stmtC = sqlsrv_query($conn, $SQL_INS_COURT);
             if ($stmtC === false) {
                 $errs = sqlsrv_errors();
                 $flashMsg  = 'Failed to add court: ' . ($errs[0]['message'] ?? 'Database error.');
@@ -156,30 +167,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashMsg  = 'Select a valid court, venue, and court name.';
             $flashType = 'warning';
         } else {
+            $safeCourtName   = str_replace("'", "''", $courtName);
+            $safeCourtType   = str_replace("'", "''", $courtType);
+            $safeSurfaceType = str_replace("'", "''", $surfaceType);
+
             $hasNewPhoto = !empty($_FILES['court_image']['name']) && (int)($_FILES['court_image']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK;
             if ($hasNewPhoto) {
-                $newPath = admin_upload_image('court_image', 'uploads/courts', 'court_', 'uploads/defaults/default_court.jpg');
+                $newPath     = admin_upload_image('court_image', 'uploads/courts', 'court_', 'uploads/defaults/default_court.jpg');
+                $safeNewPath = str_replace("'", "''", $newPath);
                 $SQL_UPD_COURT = "UPDATE COURTS
                                   SET VENUE_ID = $venueId,
-                                      court_name = ?,
-                                      court_type = ?,
-                                      surface_type = ?,
-                                      rate_per_hour = ?,
-                                      court_path = ?
+                                      court_name = N'$safeCourtName',
+                                      court_type = N'$safeCourtType',
+                                      surface_type = N'$safeSurfaceType',
+                                      rate_per_hour = $ratePerHour,
+                                      court_path = N'$safeNewPath'
                                   WHERE COURT_ID = $courtId AND ACCOUNT_ID = $managerId";
-                $params = [$courtName, $courtType, $surfaceType, $ratePerHour, $newPath];
             } else {
                 $SQL_UPD_COURT = "UPDATE COURTS
                                   SET VENUE_ID = $venueId,
-                                      court_name = ?,
-                                      court_type = ?,
-                                      surface_type = ?,
-                                      rate_per_hour = ?
+                                      court_name = N'$safeCourtName',
+                                      court_type = N'$safeCourtType',
+                                      surface_type = N'$safeSurfaceType',
+                                      rate_per_hour = $ratePerHour
                                   WHERE COURT_ID = $courtId AND ACCOUNT_ID = $managerId";
-                $params = [$courtName, $courtType, $surfaceType, $ratePerHour];
             }
 
-            $stmtUpdC = sqlsrv_query($conn, $SQL_UPD_COURT, $params);
+            $stmtUpdC = sqlsrv_query($conn, $SQL_UPD_COURT);
             if ($stmtUpdC === false) {
                 $errs = sqlsrv_errors();
                 $flashMsg  = 'Failed to update court: ' . ($errs[0]['message'] ?? 'Database error.');
@@ -205,9 +219,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $flashMsg  = 'Invalid court selection.';
                 $flashType = 'danger';
             } else {
+                $safeBlockDate = str_replace("'", "''", $blockDate);
+                $safeReason    = str_replace("'", "''", $reason);
                 $SQL_INS_BLK = "INSERT INTO COURT_BLOCKS (COURT_ID, block_date, start_hour, end_hour, reason)
-                                VALUES ($courtId, ?, $startHour, $endHour, ?)";
-                $stmtB = sqlsrv_query($conn, $SQL_INS_BLK, [$blockDate, $reason]);
+                                VALUES ($courtId, N'$safeBlockDate', $startHour, $endHour, N'$safeReason')";
+                $stmtB = sqlsrv_query($conn, $SQL_INS_BLK);
                 if ($stmtB === false) {
                     $errs = sqlsrv_errors();
                     $flashMsg  = 'Failed to block hours: ' . ($errs[0]['message'] ?? 'Database error.');
@@ -230,9 +246,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $rate     = (float)($rateRow['rate_per_hour'] ?? 0);
         $total    = $rate * $durationHours;
 
+        $safeBookingDate = str_replace("'", "''", $bookingDate);
         $SQL_INS_RENT = "INSERT INTO BOOKINGS (ACCOUNT_ID, COURT_ID, booking_date, start_hour, duration_hours, total_amount, status)
-                         VALUES ($managerId, $courtId, ?, $startHour, $durationHours, $total, 'confirmed')";
-        $stmtR = sqlsrv_query($conn, $SQL_INS_RENT, [$bookingDate]);
+                         VALUES ($managerId, $courtId, N'$safeBookingDate', $startHour, $durationHours, $total, 'confirmed')";
+        $stmtR = sqlsrv_query($conn, $SQL_INS_RENT);
         if ($stmtR === false) {
             $errs = sqlsrv_errors();
             $flashMsg  = 'Failed to log rental: ' . ($errs[0]['message'] ?? 'Database error.');
@@ -251,9 +268,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $feePerSlot  = (float)($_POST['fee_per_slot'] ?? 150);
         $skillReq    = trim($_POST['skill_requirement'] ?? 'All Levels');
 
+        $safeTitle    = str_replace("'", "''", $title);
+        $safePlayDate = str_replace("'", "''", $playDate);
+        $safeSkillReq = str_replace("'", "''", $skillReq);
+
         $SQL_INS_OP = "INSERT INTO OPEN_PLAYS (COURT_ID, ACCOUNT_ID, title, play_date, start_hour, end_hour, max_slots, fee_per_slot, skill_requirement, status)
-                       VALUES ($courtId, $managerId, ?, ?, $startHour, $endHour, $maxSlots, $feePerSlot, ?, 'open')";
-        $stmtOp = sqlsrv_query($conn, $SQL_INS_OP, [$title, $playDate, $skillReq]);
+                       VALUES ($courtId, $managerId, N'$safeTitle', N'$safePlayDate', $startHour, $endHour, $maxSlots, $feePerSlot, N'$safeSkillReq', 'open')";
+        $stmtOp = sqlsrv_query($conn, $SQL_INS_OP);
         if ($stmtOp === false) {
             $errs = sqlsrv_errors();
             $flashMsg  = 'Failed to post Open Play: ' . ($errs[0]['message'] ?? 'Database error.');
@@ -268,7 +289,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $calMonth = isset($_GET['month']) ? max(1, min(12, (int)$_GET['month'])) : (int)date('n');
 $calYear  = isset($_GET['year'])  ? max(2020, min(2035, (int)$_GET['year'])) : (int)date('Y');
 
-// Fetch Manager Profile
+//Manager Profile
 $managerFullName   = $_SESSION['username'] ?? 'Venue Manager';
 $managerAvatarPath = 'uploads/defaults/default_avatar.png';
 $SQL_MGR = "SELECT username, full_name, avatar_path FROM ACCOUNT WHERE ACCOUNT_ID = $managerId";
@@ -284,7 +305,7 @@ if ($stmtMgr && ($mgrRow = sqlsrv_fetch_array($stmtMgr, SQLSRV_FETCH_ASSOC))) {
     }
 }
 
-// Fetch Venues
+//Venues
 $SQL_MY_VENUES = "SELECT * FROM VENUES WHERE ACCOUNT_ID = $managerId ORDER BY VENUE_ID DESC";
 $stmtVenues = sqlsrv_query($conn, $SQL_MY_VENUES);
 if ($stmtVenues) {
@@ -293,7 +314,7 @@ if ($stmtVenues) {
     }
 }
 
-// Fetch Courts
+//Courts
 $SQL_MY_COURTS = "SELECT C.*, V.venue_name
                   FROM COURTS C
                   JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
@@ -306,7 +327,7 @@ if ($stmtCourts) {
     }
 }
 
-// Fetch Court Blocks
+//Court Blocks
 $SQL_MY_BLOCKS = "SELECT CB.*, C.court_name
                   FROM COURT_BLOCKS CB
                   JOIN COURTS C ON CB.COURT_ID = C.COURT_ID
@@ -322,7 +343,7 @@ if ($stmtBlocks) {
     }
 }
 
-// Fetch Rentals
+//Rentals
 $SQL_MY_RENTALS = "SELECT B.*, C.court_name, A.username
                    FROM BOOKINGS B
                    JOIN COURTS C ON B.COURT_ID = C.COURT_ID
@@ -339,7 +360,7 @@ if ($stmtRentals) {
     }
 }
 
-// Fetch Open Plays
+//Open Plays
 $SQL_MY_OP = "SELECT OP.*, C.court_name
               FROM OPEN_PLAYS OP
               JOIN COURTS C ON OP.COURT_ID = C.COURT_ID

@@ -35,17 +35,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $startHour = (int)$_POST['start_hour'];
     $duration = (int)$_POST['duration_hours'];
     $endHour = $startHour + $duration;
+    $safeDate = str_replace("'", "''", $selectedDate);
 
     $SQL_CONFLICT = "SELECT B.BOOKING_ID FROM BOOKINGS B
-                     WHERE B.COURT_ID = $courtId AND B.booking_date = ? AND B.status = N'Confirmed'
+                     WHERE B.COURT_ID = $courtId AND B.booking_date = N'$safeDate' AND B.status = N'Confirmed'
                      AND B.start_hour < $endHour AND (B.start_hour + B.duration_hours) > $startHour";
-    $stmtConf = sqlsrv_query($conn, $SQL_CONFLICT, [$selectedDate]);
+    $stmtConf = sqlsrv_query($conn, $SQL_CONFLICT);
     $hasBooking = sqlsrv_fetch_array($stmtConf, SQLSRV_FETCH_ASSOC);
 
     $SQL_BLK_CONF = "SELECT CB.BLOCK_ID FROM COURT_BLOCKS CB
-                     WHERE CB.COURT_ID = $courtId AND CB.block_date = ?
+                     WHERE CB.COURT_ID = $courtId AND CB.block_date = N'$safeDate'
                      AND CB.start_hour < $endHour AND CB.end_hour > $startHour";
-    $stmtBlkConf = sqlsrv_query($conn, $SQL_BLK_CONF, [$selectedDate]);
+    $stmtBlkConf = sqlsrv_query($conn, $SQL_BLK_CONF);
     $hasBlock = sqlsrv_fetch_array($stmtBlkConf, SQLSRV_FETCH_ASSOC);
 
     if ($hasBooking || $hasBlock) {
@@ -54,8 +55,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $totalAmount = (float)$court['rate_per_hour'] * $duration;
         $SQL_BOOK = "INSERT INTO BOOKINGS (COURT_ID, ACCOUNT_ID, booking_date, start_hour, duration_hours, total_amount, status)
                      OUTPUT INSERTED.BOOKING_ID
-                     VALUES ($courtId, $accountId, ?, $startHour, $duration, $totalAmount, N'Confirmed')";
-        $stmtBook = sqlsrv_query($conn, $SQL_BOOK, [$selectedDate]);
+                     VALUES ($courtId, $accountId, N'$safeDate', $startHour, $duration, $totalAmount, N'Confirmed')";
+        $stmtBook = sqlsrv_query($conn, $SQL_BOOK);
         if ($stmtBook && $bRow = sqlsrv_fetch_array($stmtBook, SQLSRV_FETCH_ASSOC)) {
             $newBookingId = (int)$bRow['BOOKING_ID'];
             header("Location: receipt.php?id=" . $newBookingId);

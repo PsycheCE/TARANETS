@@ -32,25 +32,21 @@ $SQL_COURTS = "SELECT C.*, V.venue_name, V.city, V.province
                FROM COURTS C
                JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
                WHERE C.is_active = 1 AND V.is_active = 1";
-$params = [];
 
 if ($search !== '') {
-    $SQL_COURTS .= " AND (C.court_name LIKE ? OR V.venue_name LIKE ? OR V.city LIKE ?)";
-    $like = '%' . $search . '%';
-    $params[] = $like;
-    $params[] = $like;
-    $params[] = $like;
+    $safeLike = str_replace("'", "''", '%' . $search . '%');
+    $SQL_COURTS .= " AND (C.court_name LIKE N'$safeLike' OR V.venue_name LIKE N'$safeLike' OR V.city LIKE N'$safeLike')";
 }
 if ($venueFilter > 0) {
     $SQL_COURTS .= " AND C.VENUE_ID = $venueFilter";
 }
 if ($typeFilter !== '') {
-    $SQL_COURTS .= " AND C.court_type = ?";
-    $params[] = $typeFilter;
+    $safeType = str_replace("'", "''", $typeFilter);
+    $SQL_COURTS .= " AND C.court_type = N'$safeType'";
 }
 $SQL_COURTS .= " ORDER BY V.venue_name ASC, C.court_name ASC";
 
-$stmtCourts = sqlsrv_query($conn, $SQL_COURTS, $params);
+$stmtCourts = sqlsrv_query($conn, $SQL_COURTS);
 $courts = [];
 if ($stmtCourts) {
     while ($row = sqlsrv_fetch_array($stmtCourts, SQLSRV_FETCH_ASSOC)) {
@@ -58,14 +54,15 @@ if ($stmtCourts) {
     }
 }
 
+$safeToday = str_replace("'", "''", $today);
 $SQL_OPEN = "SELECT OP.*, C.court_name, V.venue_name, V.city,
              (SELECT ISNULL(SUM(R.slots_reserved), 0) FROM OPEN_PLAY_ROSTER R WHERE R.OPENPLAY_ID = OP.OPENPLAY_ID) AS joined_slots
              FROM OPEN_PLAYS OP
              JOIN COURTS C ON OP.COURT_ID = C.COURT_ID
              JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
-             WHERE OP.status = N'Open' AND OP.play_date >= ?
+             WHERE OP.status = N'Open' AND OP.play_date >= N'$safeToday'
              ORDER BY OP.play_date ASC, OP.start_hour ASC";
-$stmtOpen = sqlsrv_query($conn, $SQL_OPEN, [$today]);
+$stmtOpen = sqlsrv_query($conn, $SQL_OPEN);
 $openPlays = [];
 if ($stmtOpen) {
     while ($row = sqlsrv_fetch_array($stmtOpen, SQLSRV_FETCH_ASSOC)) {
