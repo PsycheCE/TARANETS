@@ -491,7 +491,7 @@ if ($resultMgr && ($mgrRow = sqlsrv_fetch_array($resultMgr, SQLSRV_FETCH_ASSOC))
     }
 }
 
-$sqlMyVenues = "SELECT * FROM VENUES WHERE ACCOUNT_ID = $managerId ORDER BY VENUE_ID DESC";
+$sqlMyVenues = "SELECT * FROM VENUES ORDER BY VENUE_ID DESC";
 $resultMyVenues = sqlsrv_query($conn, $sqlMyVenues);
 if ($resultMyVenues) {
     while ($r = sqlsrv_fetch_array($resultMyVenues, SQLSRV_FETCH_ASSOC)) {
@@ -502,7 +502,6 @@ if ($resultMyVenues) {
 $sqlMyCourts = "SELECT C.*, V.venue_name
                 FROM COURTS C
                 JOIN VENUES V ON C.VENUE_ID = V.VENUE_ID
-                WHERE C.ACCOUNT_ID = $managerId
                 ORDER BY V.venue_name ASC, C.court_name ASC";
 $resultMyCourts = sqlsrv_query($conn, $sqlMyCourts);
 if ($resultMyCourts) {
@@ -514,7 +513,6 @@ if ($resultMyCourts) {
 $sqlMyBlocks = "SELECT CB.*, C.court_name
                 FROM COURT_BLOCKS CB
                 JOIN COURTS C ON CB.COURT_ID = C.COURT_ID
-                WHERE C.ACCOUNT_ID = $managerId
                 ORDER BY CB.block_date DESC, CB.start_hour ASC";
 $resultMyBlocks = sqlsrv_query($conn, $sqlMyBlocks);
 if ($resultMyBlocks) {
@@ -530,7 +528,7 @@ $sqlMyRentals = "SELECT B.*, C.court_name, A.username
                  FROM BOOKINGS B
                  JOIN COURTS C ON B.COURT_ID = C.COURT_ID
                  JOIN ACCOUNT A ON B.ACCOUNT_ID = A.ACCOUNT_ID
-                 WHERE C.ACCOUNT_ID = $managerId AND B.status <> 'cancelled'
+                 WHERE LOWER(B.status) <> 'cancelled'
                  ORDER BY B.booking_date DESC, B.start_hour ASC";
 $resultMyRentals = sqlsrv_query($conn, $sqlMyRentals);
 if ($resultMyRentals) {
@@ -545,7 +543,6 @@ if ($resultMyRentals) {
 $sqlMyOp = "SELECT OP.*, C.court_name
             FROM OPEN_PLAYS OP
             JOIN COURTS C ON OP.COURT_ID = C.COURT_ID
-            WHERE C.ACCOUNT_ID = $managerId
             ORDER BY OP.play_date DESC, OP.start_hour ASC";
 $resultMyOp = sqlsrv_query($conn, $sqlMyOp);
 if ($resultMyOp) {

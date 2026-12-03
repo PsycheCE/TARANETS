@@ -1,41 +1,30 @@
 <?php
-$myVenues = [];
-if (isset($myVenues) && is_array($myVenues)) {
-    $myVenues = $myVenues;
+if (!isset($myVenues) || !is_array($myVenues)) {
+    $myVenues = [];
 }
-
-$myCourts = [];
-if (isset($myCourts) && is_array($myCourts)) {
-    $myCourts = $myCourts;
+if (!isset($myCourts) || !is_array($myCourts)) {
+    $myCourts = [];
 }
-
-$myBlocks = [];
-if (isset($myBlocks) && is_array($myBlocks)) {
-    $myBlocks = $myBlocks;
+if (!isset($myBlocks) || !is_array($myBlocks)) {
+    $myBlocks = [];
 }
-
-$myRentals = [];
-if (isset($myRentals) && is_array($myRentals)) {
-    $myRentals = $myRentals;
+if (!isset($myRentals) || !is_array($myRentals)) {
+    $myRentals = [];
 }
-
-$myOpenPlays = [];
-if (isset($myOpenPlays) && is_array($myOpenPlays)) {
-    $myOpenPlays = $myOpenPlays;
+if (!isset($myOpenPlays) || !is_array($myOpenPlays)) {
+    $myOpenPlays = [];
 }
-
-$recentActivity = [];
-if (isset($recentActivity) && is_array($recentActivity)) {
-    $recentActivity = $recentActivity;
+if (!isset($recentActivity) || !is_array($recentActivity)) {
+    $recentActivity = [];
 }
-
-$flashMsg = '';
-if (isset($flashMsg)) {
+if (!isset($flashMsg)) {
+    $flashMsg = '';
+} else {
     $flashMsg = (string)$flashMsg;
 }
-
-$flashType = 'info';
-if (isset($flashType)) {
+if (!isset($flashType)) {
+    $flashType = 'info';
+} else {
     $flashType = (string)$flashType;
 }
 
@@ -46,47 +35,48 @@ if (isset($managerFullName) && $managerFullName !== '') {
     $managerDisplay = (string)$_SESSION['username'];
 }
 
-$avatarInput = '';
+$avatarRaw = '';
 if (isset($managerAvatarPath)) {
-    $avatarInput = $managerAvatarPath;
+    $avatarRaw = $managerAvatarPath;
 }
-$managerAvatar = get_image($avatarInput, 'uploads/defaults/default_avatar.png');
+$managerAvatar = get_image($avatarRaw, 'uploads/defaults/default_avatar.png');
 
-$calMonth = (int)date('n');
-if (isset($calMonth)) {
+if (!isset($calMonth)) {
+    $calMonth = (int)date('n');
+} else {
     $calMonth = (int)$calMonth;
 }
-
-$calYear = (int)date('Y');
-if (isset($calYear)) {
+if (!isset($calYear)) {
+    $calYear = (int)date('Y');
+} else {
     $calYear = (int)$calYear;
 }
 
-$calFirstTs = mktime(0, 0, 0, $calMonth, 1, $calYear);
-$calDays = (int)date('t', $calFirstTs);
+$calFirstTs  = mktime(0, 0, 0, $calMonth, 1, $calYear);
+$calDays     = (int)date('t', $calFirstTs);
 $calStartDow = (int)date('w', $calFirstTs);
 
 $prevCalMonth = $calMonth - 1;
-$prevCalYear = $calYear;
+$prevCalYear  = $calYear;
 if ($calMonth === 1) {
     $prevCalMonth = 12;
-    $prevCalYear = $calYear - 1;
+    $prevCalYear  = $calYear - 1;
 }
 
 $nextCalMonth = $calMonth + 1;
-$nextCalYear = $calYear;
+$nextCalYear  = $calYear;
 if ($calMonth === 12) {
     $nextCalMonth = 1;
-    $nextCalYear = $calYear + 1;
+    $nextCalYear  = $calYear + 1;
 }
 
-$rentalTotal = 0.0;
-$openPlayTotal = 0.0;
-$activeCourts = 0;
-$currentHour = (int)date('G');
-$todayDate = date('Y-m-d');
+$rentalTotal    = 0.0;
+$openPlayTotal  = 0.0;
+$activeCourts   = 0;
+$currentHour    = (int)date('G');
+$todayDate      = date('Y-m-d');
 $courtsInUseNow = 0;
-$usedCourtIds = [];
+$usedCourtIds   = [];
 
 foreach ($myCourts as $c) {
     if (!empty($c['is_active'])) {
@@ -96,23 +86,22 @@ foreach ($myCourts as $c) {
 
 $calEvents = [];
 foreach ($myRentals as $r) {
-    $amount = 0.0;
+    $rAmount = 0.0;
     if (isset($r['total_amount'])) {
-        $amount = (float)$r['total_amount'];
+        $rAmount = (float)$r['total_amount'];
     }
-    $rentalTotal += $amount;
+    $rentalTotal += $rAmount;
 
-    $bookingDateRaw = '';
+    $rDateRaw = '';
     if (isset($r['booking_date'])) {
-        $bookingDateRaw = (string)$r['booking_date'];
+        $rDateRaw = (string)$r['booking_date'];
     }
-    $d = substr($bookingDateRaw, 0, 10);
+    $d = substr($rDateRaw, 0, 10);
 
     $sh = 0;
     if (isset($r['start_hour'])) {
         $sh = (int)$r['start_hour'];
     }
-
     $dur = 1;
     if (isset($r['duration_hours']) && (int)$r['duration_hours'] > 1) {
         $dur = (int)$r['duration_hours'];
@@ -129,81 +118,79 @@ foreach ($myRentals as $r) {
             $courtsInUseNow++;
         }
     }
-
     if ($d !== '') {
-        $courtLabel = 'Court';
+        $rCourt = 'Court';
         if (isset($r['court_name'])) {
-            $courtLabel = $r['court_name'];
+            $rCourt = $r['court_name'];
         }
-        $playerLabel = 'Player';
+        $rUser = 'Player';
         if (isset($r['username'])) {
-            $playerLabel = $r['username'];
+            $rUser = $r['username'];
         }
         $calEvents[$d][] = [
-            'cls' => 'bg-primary',
-            'text' => format_hour($sh) . ' ' . $courtLabel . ' (' . $playerLabel . ')'
+            'cls'  => 'bg-primary',
+            'text' => format_hour($sh) . ' ' . $rCourt . ' (' . $rUser . ')'
         ];
     }
 }
 
 foreach ($myOpenPlays as $op) {
-    $fee = 0.0;
+    $opFee = 0.0;
     if (isset($op['fee_per_slot'])) {
-        $fee = (float)$op['fee_per_slot'];
+        $opFee = (float)$op['fee_per_slot'];
     }
-    $booked = 0;
+    $opBooked = 0;
     if (isset($op['booked_slots'])) {
-        $booked = (int)$op['booked_slots'];
+        $opBooked = (int)$op['booked_slots'];
     }
-    $openPlayTotal += $fee * $booked;
+    $openPlayTotal += $opFee * $opBooked;
 
-    $playDateRaw = '';
+    $opDateRaw = '';
     if (isset($op['play_date'])) {
-        $playDateRaw = (string)$op['play_date'];
+        $opDateRaw = (string)$op['play_date'];
     }
-    $d = substr($playDateRaw, 0, 10);
+    $d = substr($opDateRaw, 0, 10);
 
     $sh = 0;
     if (isset($op['start_hour'])) {
         $sh = (int)$op['start_hour'];
     }
-
     if ($d !== '') {
         $opTitle = 'Session';
         if (isset($op['title'])) {
             $opTitle = $op['title'];
         }
         $calEvents[$d][] = [
-            'cls' => 'bg-success',
+            'cls'  => 'bg-success',
             'text' => format_hour($sh) . ' Open Play: ' . $opTitle
         ];
     }
 }
 
 foreach ($myBlocks as $blk) {
-    $blockDateRaw = '';
+    $blkDateRaw = '';
     if (isset($blk['block_date'])) {
-        $blockDateRaw = (string)$blk['block_date'];
+        $blkDateRaw = (string)$blk['block_date'];
     }
-    $d = substr($blockDateRaw, 0, 10);
+    $d = substr($blkDateRaw, 0, 10);
 
     if ($d !== '') {
-        $blockLabel = 'Block';
+        $blkLabel = 'Block';
         if (isset($blk['court_name']) && $blk['court_name'] !== '') {
-            $blockLabel = $blk['court_name'];
+            $blkLabel = $blk['court_name'];
         }
         if (isset($blk['reason']) && $blk['reason'] !== '') {
-            $blockLabel = $blk['reason'];
+            $blkLabel = $blk['reason'];
         }
         $calEvents[$d][] = [
-            'cls' => 'bg-danger',
-            'text' => 'Blocked: ' . $blockLabel
+            'cls'  => 'bg-danger',
+            'text' => 'Blocked: ' . $blkLabel
         ];
     }
 }
 
 $monthlyEarnings = $rentalTotal + $openPlayTotal;
-$scheduledCount = count($myRentals) + count($myOpenPlays);
+$scheduledCount  = count($myRentals) + count($myOpenPlays);
 ?>
 <div class="d-flex flex-grow-1 align-items-start admin-layout-wrap">
     <aside id="adminSidebar" class="p-3 flex-shrink-0">
@@ -267,6 +254,7 @@ $scheduledCount = count($myRentals) + count($myOpenPlays);
             <div class="text-muted small"><?php echo date('l, F j, Y'); ?></div>
         </div>
 
+        <!-- Top 3 KPI Cards -->
         <div class="row g-3 mb-4">
             <div class="col-md-4">
                 <div class="card p-3 h-100">
@@ -312,6 +300,7 @@ $scheduledCount = count($myRentals) + count($myOpenPlays);
             </div>
         </div>
 
+        <!-- Middle Row: Facility Schedule Calendar + Recent Bookings & Open Plays -->
         <div class="row g-4 mb-4">
             <div class="col-xl-8">
                 <section id="sec-calendar" class="card p-3 p-md-4 h-100">
@@ -355,8 +344,8 @@ $scheduledCount = count($myRentals) + count($myOpenPlays);
                                             <?php else: ?>
                                                 <?php
                                                 $cellDate = sprintf('%04d-%02d-%02d', $calYear, $calMonth, $dayNum);
-                                                $isToday = ($cellDate === $todayDate);
-                                                $items = [];
+                                                $isToday  = ($cellDate === $todayDate);
+                                                $items    = [];
                                                 if (isset($calEvents[$cellDate])) {
                                                     $items = $calEvents[$cellDate];
                                                 }
@@ -473,6 +462,7 @@ $scheduledCount = count($myRentals) + count($myOpenPlays);
             </div>
         </div>
 
+        <!--Venues -->
         <section id="sec-venues" class="card p-4 mb-4">
             <h2 class="h5 fw-bold mb-3">Manage Venues</h2>
             <form method="POST" action="admin.php" enctype="multipart/form-data" class="row g-2 mb-4">
@@ -598,6 +588,7 @@ $scheduledCount = count($myRentals) + count($myOpenPlays);
             </div>
         <?php endforeach; ?>
 
+        <!-- Courts -->
         <section id="sec-courts" class="card p-4 mb-4">
             <h2 class="h5 fw-bold mb-3">Manage Courts</h2>
             <form method="POST" action="admin.php" enctype="multipart/form-data" class="row g-2 mb-4">
@@ -648,6 +639,7 @@ $scheduledCount = count($myRentals) + count($myOpenPlays);
                     <tbody>
                         <?php foreach ($myCourts as $c): ?>
                             <?php
+                            $cid = (int)$c['COURT_ID'];
                             $cSurf = 'Acrylic Hardcourt';
                             if (!empty($c['surface_type'])) {
                                 $cSurf = $c['surface_type'];
@@ -660,20 +652,14 @@ $scheduledCount = count($myRentals) + count($myOpenPlays);
                             <tr>
                                 <td class="fw-bold"><?php echo htmlspecialchars($c['court_name']); ?></td>
                                 <td><?php echo htmlspecialchars($c['venue_name']); ?></td>
-                                <td><?php echo htmlspecialchars($c['court_type']); ?></td>
+                                <td><?php echo htmlspecialchars($cType); ?></td>
                                 <td><?php echo htmlspecialchars($cSurf); ?></td>
                                 <td>&#8369;<?php echo number_format((float)$c['rate_per_hour'], 2); ?></td>
                                 <td class="text-end">
                                     <button type="button"
-                                            class="btn btn-outline-primary btn-sm edit-court-btn"
+                                            class="btn btn-outline-primary btn-sm"
                                             data-bs-toggle="modal"
-                                            data-bs-target="#editCourtModal"
-                                            data-court-id="<?php echo (int)$c['COURT_ID']; ?>"
-                                            data-venue-id="<?php echo (int)$c['VENUE_ID']; ?>"
-                                            data-court-name="<?php echo htmlspecialchars($c['court_name'], ENT_QUOTES); ?>"
-                                            data-court-type="<?php echo htmlspecialchars($cType, ENT_QUOTES); ?>"
-                                            data-surface-type="<?php echo htmlspecialchars($cSurf, ENT_QUOTES); ?>"
-                                            data-rate="<?php echo htmlspecialchars((string)$c['rate_per_hour'], ENT_QUOTES); ?>">
+                                            data-bs-target="#editCourtModal<?php echo $cid; ?>">
                                         Edit
                                     </button>
                                 </td>
@@ -684,65 +670,83 @@ $scheduledCount = count($myRentals) + count($myOpenPlays);
             </div>
         </section>
 
-        <div class="modal fade" id="editCourtModal" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
-                <form method="POST" action="admin.php" enctype="multipart/form-data" class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title fw-bold">Edit Court Details</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body row g-3">
-                        <input type="hidden" name="action" value="edit_court">
-                        <input type="hidden" name="court_id" id="editCourtId">
+        <?php foreach ($myCourts as $c): ?>
+            <?php
+            $cid = (int)$c['COURT_ID'];
+            $cVenueId = (int)$c['VENUE_ID'];
+            $cSurf = 'Acrylic Hardcourt';
+            if (!empty($c['surface_type'])) {
+                $cSurf = $c['surface_type'];
+            }
+            $cType = 'Outdoor';
+            if (!empty($c['court_type'])) {
+                $cType = $c['court_type'];
+            }
+            ?>
+            <div class="modal fade" id="editCourtModal<?php echo $cid; ?>" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                    <form method="POST" action="admin.php" enctype="multipart/form-data" class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title fw-bold">Edit Court: <?php echo htmlspecialchars($c['court_name']); ?></h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body row g-3">
+                            <input type="hidden" name="action" value="edit_court">
+                            <input type="hidden" name="court_id" value="<?php echo $cid; ?>">
 
-                        <div class="col-md-6">
-                            <label for="editCourtVenueId" class="form-label small fw-semibold">Venue</label>
-                            <select name="venue_id" id="editCourtVenueId" class="form-select" required>
-                                <?php foreach ($myVenues as $v): ?>
-                                    <option value="<?php echo (int)$v['VENUE_ID']; ?>"><?php echo htmlspecialchars($v['venue_name']); ?></option>
-                                <?php endforeach; ?>
-                            </select>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Venue</label>
+                                <select name="venue_id" class="form-select" required>
+                                    <?php foreach ($myVenues as $v): ?>
+                                        <?php $vidOpt = (int)$v['VENUE_ID']; ?>
+                                        <option value="<?php echo $vidOpt; ?>" <?php if ($vidOpt === $cVenueId) echo 'selected'; ?>>
+                                            <?php echo htmlspecialchars($v['venue_name']); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Court Name</label>
+                                <input type="text" name="court_name" class="form-control" value="<?php echo htmlspecialchars($c['court_name']); ?>" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Court Type</label>
+                                <select name="court_type" class="form-select">
+                                    <option value="Outdoor" <?php if ($cType === 'Outdoor') echo 'selected'; ?>>Outdoor</option>
+                                    <option value="Indoor" <?php if ($cType === 'Indoor') echo 'selected'; ?>>Indoor</option>
+                                    <option value="Covered" <?php if ($cType === 'Covered') echo 'selected'; ?>>Covered</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Surface Type</label>
+                                <select name="surface_type" class="form-select">
+                                    <option value="Acrylic Hardcourt" <?php if ($cSurf === 'Acrylic Hardcourt') echo 'selected'; ?>>Acrylic Hardcourt</option>
+                                    <option value="Wood" <?php if ($cSurf === 'Wood') echo 'selected'; ?>>Wood</option>
+                                    <option value="Concrete" <?php if ($cSurf === 'Concrete') echo 'selected'; ?>>Concrete</option>
+                                    <option value="Asphalt" <?php if ($cSurf === 'Asphalt') echo 'selected'; ?>>Asphalt</option>
+                                    <option value="Sport Court / Modular" <?php if ($cSurf === 'Sport Court / Modular') echo 'selected'; ?>>Sport Court / Modular</option>
+                                    <option value="Grass / Turf" <?php if ($cSurf === 'Grass / Turf') echo 'selected'; ?>>Grass / Turf</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Rate / Hr (&#8369;)</label>
+                                <input type="number" step="0.01" name="rate_per_hour" class="form-control" value="<?php echo htmlspecialchars((string)$c['rate_per_hour']); ?>" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Replace Court Photo (Optional)</label>
+                                <input type="file" name="court_image" class="form-control" accept="image/*">
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label for="editCourtName" class="form-label small fw-semibold">Court Name</label>
-                            <input type="text" name="court_name" id="editCourtName" class="form-control" required>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
                         </div>
-                        <div class="col-md-4">
-                            <label for="editCourtType" class="form-label small fw-semibold">Court Type</label>
-                            <select name="court_type" id="editCourtType" class="form-select">
-                                <option value="Outdoor">Outdoor</option>
-                                <option value="Indoor">Indoor</option>
-                                <option value="Covered">Covered</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label for="editCourtSurface" class="form-label small fw-semibold">Surface Type</label>
-                            <select name="surface_type" id="editCourtSurface" class="form-select">
-                                <option value="Acrylic Hardcourt">Acrylic Hardcourt</option>
-                                <option value="Wood">Wood</option>
-                                <option value="Concrete">Concrete</option>
-                                <option value="Asphalt">Asphalt</option>
-                                <option value="Sport Court / Modular">Sport Court / Modular</option>
-                                <option value="Grass / Turf">Grass / Turf</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label for="editCourtRate" class="form-label small fw-semibold">Rate / Hr (&#8369;)</label>
-                            <input type="number" step="0.01" name="rate_per_hour" id="editCourtRate" class="form-control" required>
-                        </div>
-                        <div class="col-12">
-                            <label for="editCourtImage" class="form-label small fw-semibold">Replace Court Photo (Optional)</label>
-                            <input type="file" name="court_image" id="editCourtImage" class="form-control" accept="image/*">
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Save Changes</button>
-                    </div>
-                </form>
+                    </form>
+                </div>
             </div>
-        </div>
+        <?php endforeach; ?>
 
+        <!-- Block -->
         <section id="sec-blocks" class="card p-4 mb-4">
             <h2 class="h5 fw-bold mb-3">Block Maintenance / Tournament Hours</h2>
             <form method="POST" action="admin.php" class="row g-2 mb-4">
@@ -793,6 +797,7 @@ $scheduledCount = count($myRentals) + count($myOpenPlays);
             </div>
         </section>
 
+        <!-- Court Rentals & Walk-In Receipt Log -->
         <section id="sec-rentals" class="card p-4 mb-4">
             <h2 class="h5 fw-bold mb-3">Court Rentals &amp; Walk-In Receipt Log</h2>
             <form method="POST" action="admin.php" class="row g-2 mb-4">
@@ -839,6 +844,7 @@ $scheduledCount = count($myRentals) + count($myOpenPlays);
             </div>
         </section>
 
+        <!-- Open Sessions & Host Open Play -->
         <section id="sec-openplay" class="card p-4">
             <h2 class="h5 fw-bold mb-3">Open Sessions &amp; Host Open Play</h2>
             <form method="POST" action="admin.php" class="row g-2 mb-4">
@@ -900,31 +906,3 @@ $scheduledCount = count($myRentals) + count($myOpenPlays);
         </section>
     </main>
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.edit-court-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var courtId = btn.getAttribute('data-court-id');
-            if (!courtId) courtId = '';
-            var venueId = btn.getAttribute('data-venue-id');
-            if (!venueId) venueId = '';
-            var courtName = btn.getAttribute('data-court-name');
-            if (!courtName) courtName = '';
-            var courtType = btn.getAttribute('data-court-type');
-            if (!courtType) courtType = 'Outdoor';
-            var surfaceType = btn.getAttribute('data-surface-type');
-            if (!surfaceType) surfaceType = 'Acrylic Hardcourt';
-            var rate = btn.getAttribute('data-rate');
-            if (!rate) rate = '0';
-
-            document.getElementById('editCourtId').value = courtId;
-            document.getElementById('editCourtVenueId').value = venueId;
-            document.getElementById('editCourtName').value = courtName;
-            document.getElementById('editCourtType').value = courtType;
-            document.getElementById('editCourtSurface').value = surfaceType;
-            document.getElementById('editCourtRate').value = rate;
-        });
-    });
-});
-</script>
